@@ -30,8 +30,9 @@ def test_sample_count():
     assert len(sample_array) == 9600
 
 
-def test_sample_values():
+def test_sample_values_0():
     """
+    test specific samples against known values
     calculations:
     n = np.arange(sample_rate)
     sample_values[n] = ampl * sin(n * 2pi*freq/sample_rate)
@@ -49,3 +50,55 @@ def test_sample_values():
     assert sample_array[48] == pytest.approx(test_bfsk_encoder.amplitude * 0)
     assert sample_array[72] == pytest.approx(test_bfsk_encoder.amplitude * -1)
     assert sample_array[96] == pytest.approx(test_bfsk_encoder.amplitude * 0)
+
+
+def test_sample_values_1():
+    """
+    test specific samples against known values
+    calculations:
+    n = np.arange(sample_rate)
+    sample_values[n] = ampl * sin(n * 2pi*freq/sample_rate)
+    samples per cycle = 48000/1200 = 40
+    quarter cycle = 40/4 = 10
+    every 10 samples -> quarter turn
+
+    sample indicies we test: [0, 10, 20, 30, 40]
+    """
+    sample_array = test_bfsk_encoder.encode("1")
+
+    assert sample_array[0] == 0
+    assert sample_array[10] == pytest.approx(test_bfsk_encoder.amplitude * 1)
+    assert sample_array[20] == pytest.approx(test_bfsk_encoder.amplitude * 0)
+    assert sample_array[30] == pytest.approx(test_bfsk_encoder.amplitude * -1)
+    assert sample_array[40] == pytest.approx(test_bfsk_encoder.amplitude * 0)
+
+
+def test_sample_values_01():
+    """
+    test specific samples against known values
+    calculations:
+    n = np.arange(sample_rate*symbol_duration)
+    sample_values_0[n] = ampl * sin(n * 2pi*symbols['0']/sample_rate)
+    sample_values_1[n+sample_rate*symbol_duration] = ampl * sin(n * 2pi*symbols['1']/sample_rate)
+    samples per cycle for 0 = 48000/500 = 96
+    samples per cycle for 1 = 48000/1200 = 40
+
+    quarter cycle for 0 = 96/4 = 24
+    every 24 samples -> quarter turn
+    quarter cycle for 1 = 40/4 = 10
+    every 10 samples -> quarter turn
+
+    sample indicies we test: [0, 24, 48, 72, 96, 4800, 4810, 4820, 4830, 4840]
+    """
+    sample_array = test_bfsk_encoder.encode("01")
+
+    assert sample_array[0] == 0
+    assert sample_array[24] == pytest.approx(test_bfsk_encoder.amplitude * 1)
+    assert sample_array[48] == pytest.approx(test_bfsk_encoder.amplitude * 0)
+    assert sample_array[72] == pytest.approx(test_bfsk_encoder.amplitude * -1)
+    assert sample_array[96] == pytest.approx(test_bfsk_encoder.amplitude * 0)
+    assert sample_array[4800] == 0
+    assert sample_array[4810] == pytest.approx(test_bfsk_encoder.amplitude * 1)
+    assert sample_array[4820] == pytest.approx(test_bfsk_encoder.amplitude * 0)
+    assert sample_array[4830] == pytest.approx(test_bfsk_encoder.amplitude * -1)
+    assert sample_array[4840] == pytest.approx(test_bfsk_encoder.amplitude * 0)
