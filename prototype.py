@@ -1,8 +1,9 @@
 import numpy as np
 import sounddevice as sd
 import soundfile as sf
+import matplotlib.pyplot as plt
 
-from encoder import Encoder
+from encoder.bfsk import Encoder
 
 
 # GLOBALS
@@ -12,9 +13,9 @@ playback_time = 1  # playback-time in seconds
 frequency_hz = 1000  # constant hz to play
 amplitude = 0.1  # max amplitude
 
-symbols = {"0": 200, "1": 2000}
+symbols = {"0": 400, "1": 2000}  # frequencies in hz for each symbol
 symbol_duration = 0.2
-message = "011010100011111101010101"
+message = "0110101000"
 
 
 def generate_samples_array(sample_rate, playback_time, frequency_hz, amplitude):
@@ -27,8 +28,21 @@ def generate_samples_array(sample_rate, playback_time, frequency_hz, amplitude):
 
 
 def play_samples_array(samples_array):
-    sd.play(data=samples_array, samplerate=SR, device="SoundCore 2")
+    sd.play(data=samples_array, samplerate=SR, device="pipewire")
     sd.wait()
+
+
+def plot_samples_array(samples_array, sample_rate):
+    time_s = np.arange(len(samples_array)) / sample_rate
+
+    fig, ax = plt.subplots(figsize=(10, 4))
+    ax.plot(time_s, samples_array, linewidth=0.8)
+    ax.set_xlabel("Time (s)")
+    ax.set_ylabel("Amplitude")
+    ax.set_title("Encoded audio waveform")
+    ax.grid(True)
+    fig.tight_layout()
+    plt.show()
 
 
 signal_encoder = Encoder(
@@ -36,8 +50,10 @@ signal_encoder = Encoder(
     symbol_duration=symbol_duration,
     symbols=symbols,
     amplitude=amplitude,
+    device="pipewire",
 )
 
 if __name__ == "__main__":
     signal = signal_encoder.encode(message)
-    play_samples_array(signal)
+    signal_encoder.play_samples_array(signal)
+    # plot_samples_array(signal, SR)

@@ -1,12 +1,14 @@
 import numpy as np
+import sounddevice as sd
 
 
 class Encoder:
-    def __init__(self, sample_rate, symbol_duration, symbols, amplitude):
+    def __init__(self, sample_rate, symbol_duration, symbols, amplitude, device):
         self.sample_rate = sample_rate
         self.symbol_duration = symbol_duration
         self.symbols = symbols
         self.amplitude = amplitude
+        self.device = device
 
     def encode(self, message):
         samples_per_symbol = self.sample_rate * self.symbol_duration
@@ -30,3 +32,7 @@ class Encoder:
         samples = np.concatenate(symbol_sample_collection)
 
         return samples
+
+    def play_samples_array(self, samples_array):
+        sd.play(data=samples_array, samplerate=self.sample_rate, device=self.device)
+        sd.wait()

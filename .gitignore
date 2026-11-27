@@ -1,4 +1,8 @@
 /secrets/
 ./venv/
 ./.git/ 
-./__pycache__/
+nvim.log
+./requirements-dev.txt
+/encoder/__pycache__
+/encoder/tests/__pycache__
+/__pycache__
