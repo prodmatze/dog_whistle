@@ -13,9 +13,9 @@ playback_time = 1  # playback-time in seconds
 frequency_hz = 1000  # constant hz to play
 amplitude = 0.1  # max amplitude
 
-symbols = {"0": 400, "1": 2000}  # frequencies in hz for each symbol
-symbol_duration = 0.2
-message = "0110101000"
+symbols = {"0": 655, "1": 1200}  # frequencies in hz for each symbol
+symbol_duration = 0.1
+message = "01"
 
 
 def generate_samples_array(sample_rate, playback_time, frequency_hz, amplitude):
@@ -54,6 +54,12 @@ signal_encoder = Encoder(
 )
 
 if __name__ == "__main__":
-    signal = signal_encoder.encode(message)
-    signal_encoder.play_samples_array(signal)
+    ### phase resets to 0 after every symbol boundary
+    # signal = signal_encoder.encode(message)
+    # signal_encoder.play_samples_array(signal)
     # plot_samples_array(signal, SR)
+
+    ### where phase gets carried over from previous symbol
+    signal_phase = signal_encoder.encode_with_phase_carry(message)
+    signal_encoder.play_samples_array(signal_phase)
+    plot_samples_array(signal_phase, SR)
