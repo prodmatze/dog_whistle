@@ -14,8 +14,8 @@ frequency_hz = 1000  # constant hz to play
 amplitude = 0.1  # max amplitude
 
 symbols = {"0": 655, "1": 1200}  # frequencies in hz for each symbol
-symbol_duration = 0.1
-message = "01"
+symbol_duration = 0.05
+message = "01100101011001110101010"
 
 
 def generate_samples_array(sample_rate, playback_time, frequency_hz, amplitude):

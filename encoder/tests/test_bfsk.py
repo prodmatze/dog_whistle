@@ -12,6 +12,14 @@ test_bfsk_encoder = Encoder(
     device="pipewire",
 )
 
+test_bfsk_encoder_with_phase = Encoder(
+    sample_rate=48000,
+    symbol_duration=0.0005,
+    symbols={"0": 500, "1": 1200},
+    amplitude=0.5,
+    device="pipewire",
+)
+
 test_message = "01"
 
 
@@ -102,3 +110,22 @@ def test_sample_values_01():
     assert sample_array[4820] == pytest.approx(test_bfsk_encoder.amplitude * 0)
     assert sample_array[4830] == pytest.approx(test_bfsk_encoder.amplitude * -1)
     assert sample_array[4840] == pytest.approx(test_bfsk_encoder.amplitude * 0)
+
+
+def test_carry__vs_reset_phase_method():
+    """
+    test wether the phase gets carried over correctly accross symbol boundries
+    also
+    test the same parameters against the old method where phase just gets reset between symbols
+    """
+    sample_array_with_carried_phase = (
+        test_bfsk_encoder_with_phase.encode_with_phase_carry("01")
+    )
+    sample_array_with_reset_phase = test_bfsk_encoder_with_phase.encode("01")
+
+    assert sample_array_with_carried_phase[24] == pytest.approx(0.5)
+    assert sample_array_with_carried_phase[34] == pytest.approx(0)
+    assert sample_array_with_carried_phase[44] == pytest.approx(-0.5)
+    assert sample_array_with_reset_phase[24] == pytest.approx(0)
+    assert sample_array_with_reset_phase[34] == pytest.approx(0.5)
+    assert sample_array_with_reset_phase[44] == pytest.approx(0)
