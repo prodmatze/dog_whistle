@@ -18,7 +18,7 @@ amplitude = 0.1  # max amplitude
 
 symbols = {"0": 655, "1": 1200}  # frequencies in hz for each symbol
 symbol_duration = 0.05
-message = "01"
+message = "01001110101010101"
 
 
 def plot_samples_array(samples_array, sample_rate):
@@ -56,9 +56,12 @@ if __name__ == "__main__":
     # plot_samples_array(signal, SR)
 
     ### where phase gets carried over from previous symbol
+    print(f"Original Message: {message}")
     signal = encoder.encode_with_phase_carry(message)
+    print(f"Encoded Signal: {signal}")
     encoder.play_samples_array(signal)
 
-    signal_chunks = decoder.slice_signal(signal)
+    decoded_message = decoder.decode_signal(signal)
+    print(f"decoded message: {decoded_message}")
 
     plot_samples_array(signal, SR)

@@ -4,16 +4,24 @@ import sounddevice as sd
 from utils import validate_and_return_symbol_length
 
 
-def generate_reference_arrays(symbols, sample_rate, samples_per_symbol, amplitude):
+def generate_reference_arrays(symbols, sample_rate, samples_per_symbol):
     delta_theta_0 = 2 * np.pi * (symbols["0"] / sample_rate)
     delta_theta_1 = 2 * np.pi * (symbols["1"] / sample_rate)
 
     n = np.arange(samples_per_symbol)
 
-    samples_0 = amplitude * np.sin(delta_theta_0 * n)
-    samples_1 = amplitude * np.sin(delta_theta_1 * n)
+    samples_0_sin = np.sin(delta_theta_0 * n)
+    samples_0_cos = np.cos(delta_theta_0 * n)
 
-    return {"reference_0": samples_0, "reference_1": samples_1}
+    samples_1_sin = np.sin(delta_theta_1 * n)
+    samples_1_cos = np.cos(delta_theta_1 * n)
+
+    return {
+        "reference_0_sin": samples_0_sin,
+        "reference_0_cos": samples_0_cos,
+        "reference_1_sin": samples_1_sin,
+        "reference_1_cos": samples_1_cos,
+    }
 
 
 class Decoder:
@@ -28,7 +36,7 @@ class Decoder:
         )
 
         self.reference_tones = generate_reference_arrays(
-            self.symbols, self.sample_rate, self.samples_per_symbol, self.amplitude
+            self.symbols, self.sample_rate, self.samples_per_symbol
         )
 
     def slice_signal(self, signal):
@@ -48,6 +56,26 @@ class Decoder:
 
         return signal_chunks
 
-    def compare_symbol_to_reference(self, symbol, reference):
-        result = None
-        return result
+    def quadrature_correlation(self, symbol):
+        result_0_sin = np.dot(symbol, self.reference_tones["reference_0_sin"])
+        result_0_cos = np.dot(symbol, self.reference_tones["reference_0_cos"])
+        result_1_sin = np.dot(symbol, self.reference_tones["reference_1_sin"])
+        result_1_cos = np.dot(symbol, self.reference_tones["reference_1_cos"])
+
+        p_0 = result_0_sin**2 + result_0_cos**2
+        p_1 = result_1_sin**2 + result_1_cos**2
+
+        if p_0 > p_1:
+            return "0"
+        else:
+            return "1"
+
+    def decode_signal(self, signal):
+        decoded_message = ""
+        signal_chunks = self.slice_signal(signal)
+
+        for chunk in signal_chunks:
+            symbol = self.quadrature_correlation(chunk)
+            decoded_message = decoded_message + symbol
+
+        return decoded_message
