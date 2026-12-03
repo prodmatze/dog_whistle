@@ -6,3 +6,4 @@ nvim.log
 /encoder/__pycache__
 /encoder/tests/__pycache__
 /__pycache__
+/decoder/__pycache__
