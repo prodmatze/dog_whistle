@@ -6,6 +6,8 @@ import matplotlib.pyplot as plt
 from encoder.bfsk import Encoder
 from decoder.bfsk import Decoder
 
+from utils import validate_and_return_symbol_length
+
 
 # GLOBALS
 SR = 48000  # sample-rate

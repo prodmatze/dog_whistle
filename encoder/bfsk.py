@@ -1,6 +1,8 @@
 import numpy as np
 import sounddevice as sd
 
+from utils import validate_and_return_symbol_length
+
 
 class Encoder:
     def __init__(self, sample_rate, symbol_duration, symbols, amplitude, device):
@@ -10,7 +12,9 @@ class Encoder:
         self.amplitude = amplitude
         self.device = device
 
-        self.samples_per_symbol = self.sample_rate * self.symbol_duration
+        self.samples_per_symbol = validate_and_return_symbol_length(
+            self.sample_rate, self.symbol_duration
+        )
 
     def encode(self, message):
         n = np.arange(self.samples_per_symbol)
