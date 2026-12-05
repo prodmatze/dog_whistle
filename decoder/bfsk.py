@@ -1,7 +1,9 @@
 import numpy as np
-import sounddevice as sd
 
-from utils import validate_and_return_symbol_length
+from utils import (
+    validate_and_return_symbol_length,
+    validate_signal,
+)
 
 
 def generate_reference_arrays(symbols, sample_rate, samples_per_symbol):
@@ -25,11 +27,10 @@ def generate_reference_arrays(symbols, sample_rate, samples_per_symbol):
 
 
 class Decoder:
-    def __init__(self, sample_rate, symbol_duration, symbols, amplitude=1.0):
+    def __init__(self, sample_rate, symbol_duration, symbols):
         self.sample_rate = sample_rate
         self.symbol_duration = symbol_duration
         self.symbols = symbols
-        self.amplitude = amplitude
 
         self.samples_per_symbol = validate_and_return_symbol_length(
             self.sample_rate, self.symbol_duration
@@ -56,26 +57,44 @@ class Decoder:
 
         return signal_chunks
 
-    def quadrature_correlation(self, symbol):
-        result_0_sin = np.dot(symbol, self.reference_tones["reference_0_sin"])
-        result_0_cos = np.dot(symbol, self.reference_tones["reference_0_cos"])
-        result_1_sin = np.dot(symbol, self.reference_tones["reference_1_sin"])
-        result_1_cos = np.dot(symbol, self.reference_tones["reference_1_cos"])
+    def quadrature_correlation(self, symbol_chunk):
+        validate_signal(symbol_chunk)
+        if len(symbol_chunk) != self.samples_per_symbol:
+            raise ValueError(
+                f"Chunk-Length({len(symbol_chunk)}) does not Match Symbol-Length({self.samples_per_symbol})"
+            )
+        result_0_sin = np.dot(symbol_chunk, self.reference_tones["reference_0_sin"])
+        result_0_cos = np.dot(symbol_chunk, self.reference_tones["reference_0_cos"])
+        result_1_sin = np.dot(symbol_chunk, self.reference_tones["reference_1_sin"])
+        result_1_cos = np.dot(symbol_chunk, self.reference_tones["reference_1_cos"])
 
         p_0 = result_0_sin**2 + result_0_cos**2
         p_1 = result_1_sin**2 + result_1_cos**2
 
-        if p_0 > p_1:
-            return "0"
+        return {"p_0": p_0, "p_1": p_1}
+
+    def classify_correlation_result(self, correlation_result):
+        if correlation_result["p_0"] == correlation_result["p_1"]:
+            raise ValueError(
+                "Symbol correlation resulted in equal Values for both candidates - cant decode symbol reliably."
+            )
+        decoded_symbol = ""
+        if correlation_result["p_0"] > correlation_result["p_1"]:
+            decoded_symbol = "0"
         else:
-            return "1"
+            decoded_symbol = "1"
+
+        return decoded_symbol
 
     def decode_signal(self, signal):
+        validate_signal(signal)
         decoded_message = ""
         signal_chunks = self.slice_signal(signal)
 
         for chunk in signal_chunks:
-            symbol = self.quadrature_correlation(chunk)
-            decoded_message = decoded_message + symbol
+            symbol_correlation = self.quadrature_correlation(chunk)
+            decoded_symbol = self.classify_correlation_result(symbol_correlation)
+
+            decoded_message = decoded_message + decoded_symbol
 
         return decoded_message

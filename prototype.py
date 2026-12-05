@@ -46,23 +46,19 @@ decoder = Decoder(
     sample_rate=SR,
     symbol_duration=symbol_duration,
     symbols=symbols,
-    amplitude=amplitude,
 )
 
 if __name__ == "__main__":
-    ### phase resets to 0 after every symbol boundary
-    # signal = signal_encoder.encode(message)
-    # signal_encoder.play_samples_array(signal)
-    # plot_samples_array(signal, SR)
-
-    ### where phase gets carried over from previous symbol
     print(f"Original Message: {message}")
+
     signal = encoder.encode_with_phase_carry(message)
     print(f"Encoded Signal: {signal}")
+
     encoder.play_samples_array(signal)
 
     decoded_message = decoder.decode_signal(signal)
     print(f"decoded message: {decoded_message}")
+
     if decoded_message == message:
         print("MESSAGE DECODED 100% CORRECT!")
 
