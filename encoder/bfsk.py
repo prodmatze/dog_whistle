@@ -1,5 +1,7 @@
 import numpy as np
 import sounddevice as sd
+import soundfile as sf
+import time
 
 from utils import validate_and_return_symbol_length
 
@@ -60,6 +62,12 @@ class Encoder:
         samples = np.concatenate(symbol_sample_collection)
 
         return samples
+
+    def export_signal_as_audio_file(self, signal, sample_rate, name):
+        sf.write(name + ".wav", signal, sample_rate, subtype="PCM_16")
+        print(
+            f'Exported Signal to file "{name}.wav" \nTotal Samples: {len(signal)} with Sample-Rate: {sample_rate}'
+        )
 
     def play_samples_array(self, samples_array):
         sd.play(data=samples_array, samplerate=self.sample_rate, device=self.device)

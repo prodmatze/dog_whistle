@@ -1,5 +1,7 @@
 import math
 import numpy as np
+import soundfile as sf
+import os
 
 
 def validate_and_return_symbol_length(sample_rate, symbol_duration):
@@ -23,6 +25,28 @@ def validate_and_return_symbol_length(sample_rate, symbol_duration):
         raise ValueError("Symbol duration must give a whole sample count.")
 
     return count
+
+
+def export_signal_as_audio_file(signal, sample_rate, name):
+    sf.write("./data/output/" + name + ".wav", signal, sample_rate, subtype="PCM_16")
+    print(
+        f'Exported Signal to file "{name}.wav" \nTotal Samples: {len(signal)} with Sample-Rate: {sample_rate}'
+    )
+
+
+def import_signal_from_audio_file(path):
+    """
+    Turn audio-file into sample-array
+    Always returns 1d array, if file has 2 channels, only the first one gets returned here
+    Also returns sample-rate
+    #TODO: add parameter for setting which channel we want to import, maybe we could even 'merge' the channels at some point?
+    """
+    audio, sample_rate = sf.read(path, always_2d=True)
+    samples = audio[:, 0]
+    print(
+        f"Imported Audio-File {os.path.basename(path)} - Total Samples: {len(samples)} - Sample-Rate: {sample_rate}"
+    )
+    return samples, sample_rate
 
 
 def validate_signal(signal):
