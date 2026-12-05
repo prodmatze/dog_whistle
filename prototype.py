@@ -63,5 +63,7 @@ if __name__ == "__main__":
 
     decoded_message = decoder.decode_signal(signal)
     print(f"decoded message: {decoded_message}")
+    if decoded_message == message:
+        print("MESSAGE DECODED 100% CORRECT!")
 
     plot_samples_array(signal, SR)
