@@ -1,10 +1,11 @@
-from utils import import_signal_from_audio_file, export_signal_as_audio_file
+import os
+import utils
 
 from decoder.bfsk import Decoder
 
 
 def decode_audio_file(path, start_sample, symbol_count, symbols, symbol_duration):
-    total_samples, sample_rate = import_signal_from_audio_file(path)
+    total_samples, sample_rate = utils.import_signal_from_audio_file(path)
     decoder = Decoder(
         sample_rate=sample_rate,
         symbol_duration=symbol_duration,

@@ -2,9 +2,14 @@ import math
 import numpy as np
 import soundfile as sf
 import os
+import matplotlib.pyplot as plt
+
+### PATHS ###
+output_dir = "./data/output/"
+input_dir = "./data/input/"
 
 
-### VALIDATION ###
+### (INPUT-)VALIDATION ###
 def validate_signal(signal):
     if not isinstance(signal, np.ndarray):
         raise TypeError("Signal must be numpy array")
@@ -51,6 +56,8 @@ def import_signal_from_audio_file(path):
     Also returns sample-rate
     #TODO: add parameter for setting which channel we want to import, maybe we could even 'merge' the channels at some point?
     """
+    if not os.path.isfile(path):
+        raise FileNotFoundError
     audio, sample_rate = sf.read(path, always_2d=True)
     samples = audio[:, 0]
     print(
@@ -60,7 +67,24 @@ def import_signal_from_audio_file(path):
 
 
 def export_signal_as_audio_file(signal, sample_rate, name):
-    sf.write("./data/output/" + name + ".wav", signal, sample_rate, subtype="PCM_16")
+    path = os.path.join(output_dir, f"{name}.wav")
+    sf.write(path, signal, sample_rate, subtype="PCM_16")
     print(
-        f'Exported Signal to file "{name}.wav" \nTotal Samples: {len(signal)} with Sample-Rate: {sample_rate}'
+        f'Exported Signal to file "{os.path.basename(path)}" \nTotal Samples: {len(signal)} with Sample-Rate: {sample_rate}'
     )
+
+
+### PLOTS & CHARTS ###
+
+
+def plot_samples_array(samples_array, sample_rate):
+    time_s = np.arange(len(samples_array)) / sample_rate
+
+    fig, ax = plt.subplots(figsize=(10, 4))
+    ax.plot(time_s, samples_array, linewidth=0.8)
+    ax.set_xlabel("Time (s)")
+    ax.set_ylabel("Amplitude")
+    ax.set_title("Encoded audio waveform")
+    ax.grid(True)
+    fig.tight_layout()
+    plt.show()
