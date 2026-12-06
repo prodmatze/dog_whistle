@@ -4,6 +4,20 @@ import soundfile as sf
 import os
 
 
+### VALIDATION ###
+def validate_signal(signal):
+    if not isinstance(signal, np.ndarray):
+        raise TypeError("Signal must be numpy array")
+    if signal.ndim != 1:
+        raise ValueError(f"Expected one-dimensional signal, got shape: {signal.shape}")
+    if signal.dtype.kind not in ("i", "u", "f"):
+        raise ValueError(
+            f"Expected integer or floating-point samples in signal, got {signal.dtype}"
+        )
+    if not np.isfinite(signal).all():
+        raise ValueError("Signal contains NaN or infinity")
+
+
 def validate_and_return_symbol_length(sample_rate, symbol_duration):
     """
     Make sure the chosen sample_rate and symbol_duration result in a whole whole Integer for the symbol duration
@@ -27,11 +41,7 @@ def validate_and_return_symbol_length(sample_rate, symbol_duration):
     return count
 
 
-def export_signal_as_audio_file(signal, sample_rate, name):
-    sf.write("./data/output/" + name + ".wav", signal, sample_rate, subtype="PCM_16")
-    print(
-        f'Exported Signal to file "{name}.wav" \nTotal Samples: {len(signal)} with Sample-Rate: {sample_rate}'
-    )
+### FILE IMPORT/EXPORT ###
 
 
 def import_signal_from_audio_file(path):
@@ -49,14 +59,8 @@ def import_signal_from_audio_file(path):
     return samples, sample_rate
 
 
-def validate_signal(signal):
-    if not isinstance(signal, np.ndarray):
-        raise TypeError("Signal must be numpy array")
-    if signal.ndim != 1:
-        raise ValueError(f"Expected one-dimensional signal, got shape: {signal.shape}")
-    if signal.dtype.kind not in ("i", "u", "f"):
-        raise ValueError(
-            f"Expected integer or floating-point samples in signal, got {signal.dtype}"
-        )
-    if not np.isfinite(signal).all():
-        raise ValueError("Signal contains NaN or infinity")
+def export_signal_as_audio_file(signal, sample_rate, name):
+    sf.write("./data/output/" + name + ".wav", signal, sample_rate, subtype="PCM_16")
+    print(
+        f'Exported Signal to file "{name}.wav" \nTotal Samples: {len(signal)} with Sample-Rate: {sample_rate}'
+    )
