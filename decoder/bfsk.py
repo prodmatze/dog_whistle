@@ -1,9 +1,5 @@
 import numpy as np
-
-from utils import (
-    validate_and_return_symbol_length,
-    validate_signal,
-)
+import utils
 
 
 def generate_reference_arrays(symbols, sample_rate, samples_per_symbol):
@@ -32,7 +28,7 @@ class Decoder:
         self.symbol_duration = symbol_duration
         self.symbols = symbols
 
-        self.samples_per_symbol = validate_and_return_symbol_length(
+        self.samples_per_symbol = utils.validate_and_return_symbol_length(
             self.sample_rate, self.symbol_duration
         )
 
@@ -58,7 +54,7 @@ class Decoder:
         return signal_chunks
 
     def quadrature_correlation(self, symbol_chunk):
-        validate_signal(symbol_chunk)
+        utils.validate_signal(symbol_chunk)
         if len(symbol_chunk) != self.samples_per_symbol:
             raise ValueError(
                 f"Chunk-Length({len(symbol_chunk)}) does not Match Symbol-Length({self.samples_per_symbol})"
@@ -71,7 +67,24 @@ class Decoder:
         p_0 = result_0_sin**2 + result_0_cos**2
         p_1 = result_1_sin**2 + result_1_cos**2
 
-        return {"p_0": p_0, "p_1": p_1}
+        result = {"p_0": p_0, "p_1": p_1}
+        spectrum = np.fft.rfft(symbol_chunk)
+
+        # just complicated print statement to get a nice table showing results of quadrature-correlation next to FFT results
+        for bit, sine, cosine, score in (
+            ("0", result_0_sin, result_0_cos, p_0),
+            ("1", result_1_sin, result_1_cos, p_1),
+        ):
+            bin_index = round(self.symbols[bit] * 0.1)
+            z = spectrum[bin_index]
+            fft_score = abs(z) ** 2
+            print(
+                f"{bit:>3} {self.symbols[bit]:>5} {sine:12.6g} {cosine:12.6g} "
+                f"{bin_index:3} {z.real:12.6g} {z.imag:12.6g} "
+                f"{score:12.6g} {fft_score:12.6g} {abs(score - fft_score):10.3g}"
+            )
+
+        return result
 
     def classify_correlation_result(self, correlation_result):
         if correlation_result["p_0"] == correlation_result["p_1"]:
@@ -87,7 +100,7 @@ class Decoder:
         return decoded_symbol
 
     def decode_signal(self, signal):
-        validate_signal(signal)
+        utils.validate_signal(signal)
         decoded_message = ""
         signal_chunks = self.slice_signal(signal)
 

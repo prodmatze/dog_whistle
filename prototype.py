@@ -36,18 +36,3 @@ if __name__ == "__main__":
     print(decoded_signal)
     if decoded_signal == MESSAGE:
         print("DECODED CORRECTLY!")
-
-### generated test audio signal with 1800 zero-samples in the beginning
-# if __name__ == "__main__":
-#     print(f"message length: {len(message)}")
-#     signal = encoder.encode_with_phase_carry(message)
-#
-#     silence = np.zeros(1800)
-#     padded_signal = np.concatenate((silence, signal))
-#     export_signal_as_audio_file(padded_signal, SR, "padded_signal_1800_pad_samples")
-
-# if __name__ == "__main__":
-#     decoded_signal = decode_audio_file(
-#         "./data/input/test_signal_1_output.wav", 0, 20, symbols, 0.1
-#     )
-#     print(decoded_signal)
