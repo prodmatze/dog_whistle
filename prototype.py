@@ -31,7 +31,7 @@ decoder = Decoder(
 
 if __name__ == "__main__":
     decoded_signal = reciever.decode_audio_file(
-        "./data/input/padded_sigadsfnal_1800_pad_samples.wav", 1800, 20, SYMBOLS, 0.1
+        "./data/input/padded_signal_1800_pad_samples.wav", 1800, 20, SYMBOLS, 0.1
     )
     print(decoded_signal)
     if decoded_signal == MESSAGE:
