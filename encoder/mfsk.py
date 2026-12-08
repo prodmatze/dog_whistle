@@ -17,10 +17,7 @@ class Encoder:
         )
 
     def encode_with_phase_carry(self, message):
-        if len(message) % 2 != 0:
-            raise ValueError(
-                "Message must be of even length"
-            )  # just for now, keeps it simple
+        utils.validate_message(message, bits_per_symbol=2)
 
         # split message into 2-bit symbols/chunks
         symbols = []

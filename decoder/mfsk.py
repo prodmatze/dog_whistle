@@ -54,6 +54,10 @@ class Decoder:
     def fft_on_symbol_chunk(self, symbol_chunk):
         """
         return fft result for single encoded symbol
+        fft understands <cycles per sample> not <cycles per second> !!
+        basically it compares the signal to a collection of oscillating patterns so:
+        bin k  => k complete cycles within signal window
+        bin 50 => 50 complete cycles within signal  window
         """
         utils.validate_signal(symbol_chunk)
         if len(symbol_chunk) != self.samples_per_symbol:
@@ -62,29 +66,35 @@ class Decoder:
             )
 
         spectrum = np.fft.rfft(symbol_chunk)
+        fft_scores = {}
         p_max = 0
-        max_candidate = ""
-
+        max_candidate = "--"  # empty or all-zero chunk needs to not get silently skipped, so '--' is now our error symbol
         for key, value in self.symbols.items():
-            bin_index = round(
-                value * 0.1
-            )  # apparently the fft bin-indexes are relative to symbol_length?? TODO: need to swap 0.1 for 'symbol_duration', research exact math/reason!
+            bin_index = round(value * self.symbol_duration)
             z = spectrum[bin_index]
             fft_score = abs(z) ** 2
+            fft_scores[key] = (
+                fft_score  # save scores for later comparison with quadrature correlation and also  TODO: extend score dict to also list additional metrics and plot results
+            )
 
-            if fft_score > p_max:
+            if fft_score == p_max:
+                max_candidate = f"({max_candidate}??{key})"  # if 2 symbols get equal fft-result, shows both in result
+            elif fft_score > p_max:
                 p_max = fft_score
                 max_candidate = key
 
-        return max_candidate
+        print(fft_scores)
+        return max_candidate, fft_scores
 
     def decode_signal(self, signal):
         utils.validate_signal(signal)
         decoded_message = ""
         signal_chunks = self.slice_signal(signal)
 
+        chunk_scores = []  # list of fft scores for each chunk, probably needs a better data-type at some point, but for now this will do
         for chunk in signal_chunks:
-            decoded_symbol = self.fft_on_symbol_chunk(chunk)
+            decoded_symbol, fft_scores = self.fft_on_symbol_chunk(chunk)
+            chunk_scores.append(fft_scores)
 
             decoded_message = decoded_message + decoded_symbol
 

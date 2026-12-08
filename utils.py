@@ -11,6 +11,31 @@ input_dir = "./data/input/"
 
 
 ### (INPUT-)VALIDATION ###
+
+
+def validate_message(message, bits_per_symbol):
+    """
+    validate that:
+    - message contains ONLY 1s and 0s
+    - message contains only whole symbols
+
+
+    (entire message-building logic will get reworked anyways but...)
+    """
+    is_valid = True
+    for char in message:
+        if char != "0" and char != "1":
+            is_valid = False
+            raise ValueError(f"Message contains invalid char: {char}")
+    if (len(message) % bits_per_symbol) != 0:
+        is_valid = False
+        raise ValueError(
+            f"Message must consist of n * {bits_per_symbol} chars - (bits_per_symbol: {bits_per_symbol})"
+        )
+
+    return is_valid
+
+
 def validate_signal(signal):
     if not isinstance(signal, np.ndarray):
         raise TypeError("Signal must be numpy array")
