@@ -1,6 +1,7 @@
 import math
 import numpy as np
 import soundfile as sf
+import sounddevice as sd
 import os
 import matplotlib.pyplot as plt
 
@@ -88,3 +89,11 @@ def plot_samples_array(samples_array, sample_rate):
     ax.grid(True)
     fig.tight_layout()
     plt.show()
+
+
+### PLAY AUDIO (mostly for debugging)
+
+
+def play_samples_array(samples_array, sample_rate, device):
+    sd.play(data=samples_array, samplerate=sample_rate, device=device)
+    sd.wait()

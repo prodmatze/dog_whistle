@@ -1,5 +1,4 @@
 import numpy as np
-import sounddevice as sd
 import soundfile as sf
 import time
 import utils
@@ -61,7 +60,3 @@ class Encoder:
         samples = np.concatenate(symbol_sample_collection)
 
         return samples
-
-    def play_samples_array(self, samples_array):
-        sd.play(data=samples_array, samplerate=self.sample_rate, device=self.device)
-        sd.wait()

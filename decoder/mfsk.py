@@ -52,6 +52,9 @@ class Decoder:
         return signal_chunks
 
     def fft_on_symbol_chunk(self, symbol_chunk):
+        """
+        return fft result for single encoded symbol
+        """
         utils.validate_signal(symbol_chunk)
         if len(symbol_chunk) != self.samples_per_symbol:
             raise ValueError(
@@ -63,7 +66,9 @@ class Decoder:
         max_candidate = ""
 
         for key, value in self.symbols.items():
-            bin_index = round(value * 0.1)
+            bin_index = round(
+                value * 0.1
+            )  # apparently the fft bin-indexes are relative to symbol_length?? TODO: need to swap 0.1 for 'symbol_duration', research exact math/reason!
             z = spectrum[bin_index]
             fft_score = abs(z) ** 2
 
