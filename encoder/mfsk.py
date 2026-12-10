@@ -6,6 +6,8 @@ import utils
 
 class Encoder:
     def __init__(self, sample_rate, symbol_duration, symbols, amplitude, device):
+        utils.validate_symbol_frequencies(symbols, sample_rate, symbol_duration)
+
         self.sample_rate = sample_rate
         self.symbol_duration = symbol_duration
         self.symbols = symbols

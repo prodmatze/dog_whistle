@@ -67,24 +67,25 @@ class Decoder:
 
         spectrum = np.fft.rfft(symbol_chunk)
         fft_scores = {}
-        p_max = 0
-        max_candidate = "--"  # empty or all-zero chunk needs to not get silently skipped, so '--' is now our error symbol
+
         for key, value in self.symbols.items():
             bin_index = round(value * self.symbol_duration)
             z = spectrum[bin_index]
             fft_score = abs(z) ** 2
             fft_scores[key] = (
-                fft_score  # save scores for later comparison with quadrature correlation and also  TODO: extend score dict to also list additional metrics and plot results
+                fft_score  # TODO: extend score dict to also list additional metrics and plot results (optional)
             )
 
-            if fft_score == p_max:
-                max_candidate = f"({max_candidate}??{key})"  # if 2 symbols get equal fft-result, shows both in result
-            elif fft_score > p_max:
-                p_max = fft_score
-                max_candidate = key
+        max_score = max(fft_scores.values())
+        max_candidates = []
+        for symbol, score in fft_scores.items():
+            if score == max_score:
+                max_candidates.append(symbol)
 
-        print(fft_scores)
-        return max_candidate, fft_scores
+        if max_score == 0 or len(max_candidates) != 1:
+            return None, fft_scores
+
+        return max_candidates[0], fft_scores
 
     def decode_signal(self, signal):
         utils.validate_signal(signal)
@@ -95,6 +96,16 @@ class Decoder:
         for chunk in signal_chunks:
             decoded_symbol, fft_scores = self.fft_on_symbol_chunk(chunk)
             chunk_scores.append(fft_scores)
+
+            # TODO: put symbol-verification into its own utils function
+            if decoded_symbol is None:
+                if max(fft_scores.values()) == 0:
+                    raise ValueError(
+                        "cannot decode symbol: all candidate fft scores are zero."
+                    )
+                raise ValueError(
+                    "cannot decode symbol: multiple candidates share highest fft score."
+                )
 
             decoded_message = decoded_message + decoded_symbol
 

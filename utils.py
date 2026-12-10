@@ -13,6 +13,38 @@ input_dir = "./data/input/"
 ### (INPUT-)VALIDATION ###
 
 
+def validate_symbol_frequencies(symbols, sample_rate, symbol_duration):
+    """
+    make sure symbol_frequencies are: positive, on-bin, and below half the sample rate. (nyquist frequency)
+    return None when valid; otherwise raise ValueError.
+    """
+    validate_and_return_symbol_length(sample_rate, symbol_duration)
+
+    frequencies = list(symbols.values())
+    if not frequencies:
+        raise ValueError("Symbol map must contain at least one frequency.")
+
+    are_unique = len(frequencies) == len(set(frequencies))
+    if not are_unique:
+        raise ValueError("Symbol frequencies must be unique.")
+
+    for frequency in frequencies:
+        if not math.isfinite(frequency):
+            raise ValueError(f"Symbol frequency must be finite, got: {frequency}.")
+
+        if not 0 < frequency < sample_rate / 2:
+            raise ValueError(
+                f"Symbol frequency {frequency} hz must be greater than 0 \nand below {sample_rate / 2} hz."
+            )
+
+        bin_index = frequency * symbol_duration
+        # allow only floating-point roundoff around an integer fft bin
+        if not math.isclose(bin_index, round(bin_index), rel_tol=0.0, abs_tol=1e-9):
+            raise ValueError(
+                f"Symbol frequency {frequency} Hz does not fall on an fft bin \nfor a symbol duration of {symbol_duration} s."
+            )
+
+
 def validate_message(message, bits_per_symbol):
     """
     validate that:
