@@ -5,9 +5,11 @@ import utils
 
 
 class Encoder:
-    def __init__(self, sample_rate, symbol_duration, symbols, amplitude, device):
+    def __init__(
+        self, sample_rate, symbol_duration, symbols, amplitude, device, preamble=""
+    ):
         utils.validate_symbol_frequencies(symbols, sample_rate, symbol_duration)
-
+        utils.validate_message(preamble, bits_per_symbol=2)
         self.sample_rate = sample_rate
         self.symbol_duration = symbol_duration
         self.symbols = symbols
@@ -17,14 +19,16 @@ class Encoder:
         self.samples_per_symbol = utils.validate_and_return_symbol_length(
             self.sample_rate, self.symbol_duration
         )
+        self.preamble = preamble
 
     def encode_with_phase_carry(self, message):
         utils.validate_message(message, bits_per_symbol=2)
 
-        # split message into 2-bit symbols/chunks
+        # add preamble and split message into 2-bit symbols/chunks
+        message_with_preamble = self.preamble + message
         symbols = []
-        for i in range(0, len(message), 2):
-            symbols.append(message[i : i + 2])
+        for i in range(0, len(message_with_preamble), 2):
+            symbols.append(message_with_preamble[i : i + 2])
 
         print(symbols)
         delta_theta_00 = 2 * np.pi * (self.symbols["00"] / self.sample_rate)

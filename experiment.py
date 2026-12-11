@@ -60,19 +60,3 @@ if __name__ == "__main__":
     )
 
     print(f"decoded bytes: {decoded_signal_bytes}")
-
-
-# if __name__ == "__main__":
-#     signal = encoder_bfsk.encode_with_phase_carry(MESSAGE)
-#
-#     baseline_chunk = signal[:4800]
-#     shifted_chunk = signal[12:4812]
-#     print(
-#         f"{'Bit':>3} {'Hz':>5} {'Sine (S)':>12} {'Cosine (C)':>12} "
-#         f"{'Bin':>3} {'z.real':>12} {'z.imag':>12} "
-#         f"{'S^2+C^2':>12} {'abs(z)**2':>12} {'|diff|':>10}"
-#     )
-#     print("baseline")
-#     decoded_chunk = decoder_bfsk.quadrature_correlation(baseline_chunk)
-#     print("shift +12 samples")
-#     decoded_chunk_shifted = decoder_bfsk.quadrature_correlation(shifted_chunk)

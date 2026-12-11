@@ -21,6 +21,9 @@ SYMBOL_DURATION = 0.1  # in seconds
 
 MESSAGE = "01001101011100101101"
 
+#'random' 8bit preamble for declaring and finding transmission-start
+PREAMBLE = "00100111"
+
 original_text = "hello"
 
 
@@ -30,6 +33,7 @@ encoder = Encoder(
     symbols=SYMBOLS,
     amplitude=AMPLITUDE,
     device="pipewire",
+    preamble=PREAMBLE,
 )
 
 decoder = Decoder(
