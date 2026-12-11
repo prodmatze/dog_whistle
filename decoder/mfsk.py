@@ -23,20 +23,25 @@ def generate_reference_arrays(symbols, sample_rate, samples_per_symbol):
 
 
 class Decoder:
-    def __init__(self, sample_rate, symbol_duration, symbols):
+    def __init__(
+        self, sample_rate, symbol_duration, symbols, bits_per_symbol=2, preamble=""
+    ):
         utils.validate_symbol_frequencies(symbols, sample_rate, symbol_duration)
+        utils.validate_message(preamble, bits_per_symbol)
 
         self.sample_rate = sample_rate
         self.symbol_duration = symbol_duration
         self.symbols = symbols
+        self.preamble = preamble
 
         self.samples_per_symbol = utils.validate_and_return_symbol_length(
             self.sample_rate, self.symbol_duration
         )
-
-        # self.reference_tones = generate_reference_arrays(
-        #     self.symbols, self.sample_rate, self.samples_per_symbol
-        # )
+        self.preamble_symbols = []
+        if self.preamble:
+            for i in range(0, len(preamble), bits_per_symbol):
+                symbol = preamble[i : i + bits_per_symbol]
+                self.preamble_symbols.append(symbol)
 
     def slice_signal(self, signal):
         if len(signal) % self.samples_per_symbol != 0:
@@ -88,6 +93,75 @@ class Decoder:
             return None, fft_scores
 
         return max_candidates[0], fft_scores
+
+    def score_preamble_at_s(self, signal, start_sample):
+        """
+        return the start_sample and avg. expected-tone share for one complete preamble
+        if the window is correct (matches preamble at that position) score should be close to 1 (pretty sure at least...)
+        """
+        if not self.preamble_symbols:
+            raise ValueError("cant score without preamble....")
+        preamble_samples = len(self.preamble_symbols) * self.samples_per_symbol
+        if not (0 <= start_sample <= len(signal) - preamble_samples):
+            raise ValueError("preamble window does not fit within signal...")
+
+        expected_shares = []
+
+        for symbol_index, expected_symbol in enumerate(self.preamble_symbols):
+            window_start = start_sample + symbol_index * self.samples_per_symbol
+            window_end = window_start + self.samples_per_symbol
+            window = signal[window_start:window_end]
+            _, scores = self.fft_on_symbol_chunk(window)
+
+            total = sum(scores.values())
+
+            if total > 0:
+                expected_share = scores[expected_symbol] / total
+            else:
+                expected_share = 0.0
+            expected_shares.append(expected_share)
+
+        score = float(np.average(expected_shares))
+
+        return start_sample, score
+
+    def find_preamble(self, signal, step_size, last_sample=None, start_sample=0):
+        """
+        return (best_start, best_score) from the candidate-start grid.
+
+        last_sample is an inclusive limit on candidate START positions:
+        last_sample=48 permits a candidate at sample 48 if it is on the search
+        grid. It is capped so the complete preamble still fits in the signal.
+        None searches every available position on that grid.
+
+        Return (None, 0.0) if no candidate has a positive score.
+        A positive score alone does not mean that a packet is present (could still just be background noise)
+        TODO: maybe some kind of threshold or smart stochastic magic? still need some research on smarter ways to do this
+        """
+        if not self.preamble_symbols:
+            raise ValueError("cant search without preamble...")
+        if step_size <= 0:
+            raise ValueError("step_size must be greater than zero...")
+        if start_sample < 0:
+            raise ValueError("start_sample cant be negative...")
+        utils.validate_signal(signal)
+
+        preamble_samples = len(self.preamble_symbols) * self.samples_per_symbol
+        last_valid_start = len(signal) - preamble_samples
+        # range() excludes its stop; +1 includes the last legal start on the grid.
+        stop_sample = last_valid_start + 1
+        if last_sample is not None:
+            stop_sample = min(stop_sample, (last_sample + 1))
+
+        best_start = None
+        best_score = 0.0
+        for candidate_start in range(start_sample, stop_sample, step_size):
+            _, score = self.score_preamble_at_s(signal, candidate_start)
+            if score > best_score:
+                best_score = score
+                best_start = candidate_start
+
+        return best_start, best_score
 
     def decode_signal(self, signal):
         utils.validate_signal(signal)
