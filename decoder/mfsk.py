@@ -24,6 +24,8 @@ def generate_reference_arrays(symbols, sample_rate, samples_per_symbol):
 
 class Decoder:
     def __init__(self, sample_rate, symbol_duration, symbols):
+        utils.validate_symbol_frequencies(symbols, sample_rate, symbol_duration)
+
         self.sample_rate = sample_rate
         self.symbol_duration = symbol_duration
         self.symbols = symbols

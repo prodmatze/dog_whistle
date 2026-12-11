@@ -4,6 +4,7 @@ from decoder.mfsk import Decoder
 
 import reciever
 import utils
+import serialization
 
 
 # GLOBALS
@@ -19,6 +20,8 @@ SYMBOLS = {
 SYMBOL_DURATION = 0.1  # in seconds
 
 MESSAGE = "01001101011100101101"
+
+original_text = "hello"
 
 
 encoder = Encoder(
@@ -36,11 +39,21 @@ decoder = Decoder(
 )
 
 if __name__ == "__main__":
-    print(f"Original Message: {MESSAGE}")
-    encoded_signal = encoder.encode_with_phase_carry(MESSAGE)
+    print(f"Original message: {original_text}")
 
-    decoded_signal = decoder.decode_signal(encoded_signal)
-    print(f"Decoded Message: {decoded_signal}")
+    payload_bytes = original_text.encode("utf-8")
+    print(f"Text-Payload Bytes: {payload_bytes}")
 
-    if decoded_signal == MESSAGE:
-        print("SUCCESS!")
+    payload_bits = serialization.bytes_to_bits(payload_bytes)
+    print(f"Text-Payload Bits: {payload_bits}")
+
+    signal = encoder.encode_with_phase_carry(payload_bits)
+    print(f"Encoded Payload: {len(signal)} samples...")
+
+    recieved_bits = decoder.decode_signal(signal)
+    print(f"Recieved Bits from Decoder: {recieved_bits}")
+
+    recieved_payload = serialization.bits_to_bytes(recieved_bits)
+    print(f"Recieved Bits converted to Bytes: {recieved_payload}")
+    recieved_text = recieved_payload.decode("utf-8")
+    print(f"Decoded Bytes to Text: {recieved_text}")

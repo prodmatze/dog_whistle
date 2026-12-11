@@ -11,6 +11,18 @@ AMPLITUDE = 0.1
 
 
 @pytest.mark.parametrize(
+    "frequency, error",
+    [(505, "does not fall on an fft bin"), (24000, "below 24000")],
+    ids=["off-bin", "at-nyquist"],
+)
+def test_decoder_rejects_unsupported_symbol_frequencies(frequency, error):
+    symbols = {**SYMBOLS, "00": frequency}
+
+    with pytest.raises(ValueError, match=error):
+        Decoder(SAMPLE_RATE, SYMBOL_DURATION, symbols)
+
+
+@pytest.mark.parametrize(
     "frequency, expected_symbol",
     [(500, "00"), (1200, "01"), (1900, "10"), (2600, "11")],
     ids=["500Hz-00", "1200Hz-01", "1900Hz-10", "2600Hz-11"],
