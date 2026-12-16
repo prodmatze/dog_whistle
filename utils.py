@@ -132,6 +132,28 @@ def export_signal_as_audio_file(signal, sample_rate, name):
     )
 
 
+### RE-SAMPLING / SCALING / STRETCHING
+def source_positions(input_count, scale):
+    if input_count <= 0 or not np.isfinite(scale) or scale <= 0:
+        raise ValueError("Expected a positive input length and scale")
+
+    output_count = round(input_count * scale)
+    output_indexes = np.arange(output_count) / scale
+
+    return output_indexes
+
+
+def scale_signal(signal, scale):
+    """
+    scales the signal via linear interpolation between samples
+    """
+    positions = source_positions(len(signal), scale)
+    known_positions = np.arange(len(signal) + 1)
+    known_values = np.append(signal, 0.0)
+
+    return np.interp(positions, known_positions, known_values)
+
+
 ### PLOTS & CHARTS ###
 
 

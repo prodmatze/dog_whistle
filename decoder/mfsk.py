@@ -163,6 +163,57 @@ class Decoder:
 
         return best_start, best_score
 
+    def estimate_symbol_scale(self, symbol_samples, expected_hz):
+        """
+        take single symbol and compare it to its expected frequency
+        returns scale-factor
+        """
+        utils.validate_signal(symbol_samples)
+        # pads the symbol with 0s to a length of 1s, needed to get fft bin-size of 1Hz
+        fft_size = int(self.sample_rate)
+        spectrum = np.fft.rfft(symbol_samples, n=fft_size)
+        magnitudes = abs(spectrum)
+
+        max_bin = np.argmax(magnitudes)
+        if max_bin == 0:
+            return None  # safety in case of passing silence into function
+
+        measured_hz = max_bin * (self.sample_rate / fft_size)
+        estimated_scale = expected_hz / measured_hz
+        return estimated_scale
+
+    def estimate_preamble_scale(self, signal, preamble_start):
+        """
+        goes through the found preamble and compares each symbols hz with the expected hz to determine time-scale distortion
+        returns a single scale factor, made up of the weighted scale factors of the individual symbols (weights are determined by the squared frequencies of each symbol, higher frequency -> higher weight, since i noticed that higher frequencies result in more accurate scale-estimations, detailed explanation in notes)
+        uses the inner 60% of each symbol, to get as clear of a symbol as possible
+        """
+        utils.validate_signal(signal)
+        margin = round(self.samples_per_symbol * 0.2)
+        running_total = 0
+        weights_total = 0
+        for symbol_index, expected_symbol in enumerate(self.preamble_symbols):
+            window_start = (
+                preamble_start + symbol_index * self.samples_per_symbol + margin
+            )
+            window_end = window_start + self.samples_per_symbol - margin * 2
+            window = signal[window_start:window_end]
+            expected_symbol_hz = self.symbols[expected_symbol]
+            weight = expected_symbol_hz**2
+            estimated_symbol_scale = self.estimate_symbol_scale(
+                window, expected_symbol_hz
+            )
+            if estimated_symbol_scale is not None:
+                running_total = running_total + estimated_symbol_scale * weight
+                weights_total = weights_total + weight
+
+        if running_total == 0 or weights_total == 0:
+            return None
+
+        scale = running_total / weights_total
+
+        return scale
+
     def decode_signal(self, signal):
         utils.validate_signal(signal)
         decoded_message = ""

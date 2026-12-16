@@ -43,14 +43,17 @@ if __name__ == "__main__":
     best_start, best_score = decoder_mfsk.find_preamble(signal, 100)
     print(f"best start: {best_start} - best score: {best_score}")
 
-    message_start = (
-        best_start
-        + len(decoder_mfsk.preamble_symbols) * decoder_mfsk.samples_per_symbol
-    )
+    estimated_scale = decoder_mfsk.estimate_preamble_scale(signal, best_start)
+    signal_sliced_at_preamble = signal[best_start:]
+    if estimated_scale is not None:
+        rev_scale = 1 / estimated_scale
+        scaled_signal = utils.scale_signal(signal_sliced_at_preamble, rev_scale)
+
+    message_start = len(decoder_mfsk.preamble_symbols) * decoder_mfsk.samples_per_symbol
     payload_samples = len(MESSAGE_BYTES) * 8 // BITS_PER_SYMBOL
     message_end = message_start + payload_samples * decoder_mfsk.samples_per_symbol
 
-    payload_signal = signal[message_start:message_end]
+    payload_signal = scaled_signal[message_start:message_end]
 
     decoded_signal = decoder_mfsk.decode_signal(payload_signal)
     decoded_bytes = serialization.bits_to_bytes(decoded_signal)
