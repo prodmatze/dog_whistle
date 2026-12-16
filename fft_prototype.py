@@ -24,7 +24,7 @@ MESSAGE = "01001101011100101101"
 #'random' 8bit preamble for declaring and finding transmission-start
 PREAMBLE = "00100111"
 
-original_text = "hello"
+original_text = "the brown fox jumps over the yellow dog..."
 
 
 encoder = Encoder(
@@ -54,10 +54,4 @@ if __name__ == "__main__":
     signal = encoder.encode_with_phase_carry(payload_bits)
     print(f"Encoded Payload: {len(signal)} samples...")
 
-    recieved_bits = decoder.decode_signal(signal)
-    print(f"Recieved Bits from Decoder: {recieved_bits}")
-
-    recieved_payload = serialization.bits_to_bytes(recieved_bits)
-    print(f"Recieved Bits converted to Bytes: {recieved_payload}")
-    recieved_text = recieved_payload.decode("utf-8")
-    print(f"Decoded Bytes to Text: {recieved_text}")
+    utils.export_signal_as_audio_file(signal, SAMPLE_RATE, "brown_fox_test")

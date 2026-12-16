@@ -13,7 +13,7 @@ AMPLITUDE = 0.5
 SYMBOLS = {"00": 500, "01": 1200, "10": 1900, "11": 2600}
 DEVICE = None  # Encoder only; no playback
 
-MESSAGE_TEXT = "heyhey this is a test message!"
+MESSAGE_TEXT = "the brown fox jumps over the yellow dog..."
 MESSAGE_BYTES = MESSAGE_TEXT.encode("utf-8")
 PREAMBLE = "00100111"
 
@@ -38,10 +38,13 @@ decoder_mfsk = MFSKDecoder(
 )
 if __name__ == "__main__":
     signal, sample_rate = utils.import_signal_from_audio_file(
-        "./data/input/real_text_signal.wav"
+        "./data/input/brown_fox_test_recording.wav"
     )
     best_start, best_score = decoder_mfsk.find_preamble(signal, 100)
-    print(f"best start: {best_start} - best score: {best_score}")
+
+    print(
+        f"best start: {best_start} - best score: {best_score} - sample rate: {sample_rate}"
+    )
 
     estimated_scale = decoder_mfsk.estimate_preamble_scale(signal, best_start)
     signal_sliced_at_preamble = signal[best_start:]
