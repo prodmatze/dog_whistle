@@ -5,7 +5,7 @@ import time
 import numpy as np
 
 
-def stream_microphone(device, sample_rate, block_size):
+def stream_microphone(device, block_size, sample_rate):
     with sd.InputStream(
         device=device,
         samplerate=sample_rate,
@@ -60,13 +60,3 @@ if __name__ == "__main__":
     ):
         peak = np.max(np.abs(block))
         print(f"Peak amplitude: {peak}", end="\r", flush=True)
-    # for block, sample_rate in stream_audio_file(path, 1024, realtime=True):
-    #     total_samples += len(block)
-    #     block_count += 1
-    #     elapsed = time.perf_counter() - start
-    #     print(f"Time elapsed: {elapsed}s")
-    #
-    # print(f"Sample rate: {sample_rate}")
-    # print(f"Total samples: {total_samples}")
-    # print(f"Total blocks: {block_count}")
-    # print(f"Last block length: {len(block)}")
