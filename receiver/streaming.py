@@ -21,6 +21,8 @@ class StreamingReceiver:
         self.best_score = 0
         self.best_start = None
 
+        self.estimated_scale = None
+
         self.preamble_samples = (
             len(self.decoder.preamble_symbols) * self.decoder.samples_per_symbol
         )
@@ -29,7 +31,10 @@ class StreamingReceiver:
     def process_block(self, block):
         self.buffer = np.concatenate((self.buffer, block))
         print(f"[{self.state}] Listening...", end="\r", flush=True)
-        while len(self.buffer) - self.search_offset >= self.preamble_samples:
+        while (
+            len(self.buffer) - self.search_offset >= self.preamble_samples
+            and self.state != RECEIVING
+        ):
             start_sample, score = self.decoder.score_preamble_at_s(
                 self.buffer, self.search_offset
             )
@@ -42,19 +47,23 @@ class StreamingReceiver:
                     self.best_start = start_sample
                     self.search_offset = self.search_offset + self.search_step
                     self.state = CONFIRMING
-
-                self.buffer = self.buffer[self.search_step :]
-                self.buffer_start = self.buffer_start + self.search_step
-            if self.state == CONFIRMING:
+                else:
+                    self.buffer = self.buffer[self.search_step :]
+                    self.buffer_start = self.buffer_start + self.search_step
+            elif self.state == CONFIRMING:
                 if score >= self.threshold:
                     if score > self.best_score:
                         self.best_score = score
                         self.best_start = start_sample
-                        self.search_offset = self.search_offset + self.search_step
+                    self.search_offset = self.search_offset + self.search_step
                 else:
-                    self.buffer_start = start_sample
-                    self.buffer = self.buffer[start_sample:]
+                    self.buffer_start = self.buffer_start + self.best_start
+                    self.buffer = self.buffer[self.best_start :]
                     self.search_offset = 0
+                    self.estimated_scale = self.decoder.estimate_preamble_scale(
+                        self.buffer, 0
+                    )
                     self.state = RECEIVING
-                    
+
         if self.state == RECEIVING:
+            pass
