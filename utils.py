@@ -133,24 +133,39 @@ def export_signal_as_audio_file(signal, sample_rate, name):
 
 
 ### RE-SAMPLING / SCALING / STRETCHING
-def source_positions(input_count, scale):
+def source_positions(input_count, scale, starting_position=None):
     if input_count <= 0 or not np.isfinite(scale) or scale <= 0:
         raise ValueError("Expected a positive input length and scale")
 
+    if starting_position is not None:
+        remaining = (
+            input_count - 1 - starting_position
+        )  # remaining distance to last available sample in input array
+        output_count = max(
+            0, math.floor(remaining * scale) + 1
+        )  # determines how many interpolation steps fit in remaining distance,  +1 to include starting position itself
+        # scale is ratio of output length to input length, each output sample advances 1/scale input samples... add starting_position to preserve continuity across streaming blocks
+        return starting_position + np.arange(output_count) / scale
+
     output_count = round(input_count * scale)
-    output_indexes = np.arange(output_count) / scale
 
-    return output_indexes
+    return np.arange(output_count) / scale  # source_position = output_index/scale
 
 
-def scale_signal(signal, scale):
+def scale_signal(signal, scale, starting_position=None):
     """
     scales the signal via linear interpolation between samples
+    the 'no starting_position' path is used for scaling in offline-mode
     """
-    positions = source_positions(len(signal), scale)
+    positions = source_positions(len(signal), scale, starting_position)
+    # streaming: interpolate only between available samples
+    # future blocks will supply any missing interpolation partners
+    if starting_position is not None:
+        return np.interp(positions, np.arange(len(signal)), signal)
+
+    # offline: assume silence (0.0) after last sample, this allows interpolation between final recorded sample and zero
     known_positions = np.arange(len(signal) + 1)
     known_values = np.append(signal, 0.0)
-
     return np.interp(positions, known_positions, known_values)
 
 

@@ -1,5 +1,7 @@
 import numpy as np
 from decoder.mfsk import Decoder
+import math
+import utils
 
 SEARCHING = "SEARCHING"
 CONFIRMING = "CONFIRMING"
@@ -12,16 +14,18 @@ class StreamingReceiver:
         self.search_step = search_step
         self.threshold = threshold
 
+        self.state = SEARCHING
+
         self.buffer = np.empty(0)
         self.buffer_start = 0
-
-        self.state = SEARCHING
         self.search_offset = 0
 
         self.best_score = 0
         self.best_start = None
 
         self.estimated_scale = None
+        self.scaled_signal_buffer = np.empty(0)
+        self.next_source_position = None
 
         self.preamble_samples = (
             len(self.decoder.preamble_symbols) * self.decoder.samples_per_symbol
@@ -57,13 +61,21 @@ class StreamingReceiver:
                         self.best_start = start_sample
                     self.search_offset = self.search_offset + self.search_step
                 else:
+                    assert self.best_start is not None
                     self.buffer_start = self.buffer_start + self.best_start
                     self.buffer = self.buffer[self.best_start :]
                     self.search_offset = 0
                     self.estimated_scale = self.decoder.estimate_preamble_scale(
                         self.buffer, 0
                     )
+                    if self.estimated_scale is None:
+                        raise ValueError("Could not estimate the preamble scale")
+                    # calculates where actual transmission starts after taking time-scale into account, this will be the starting point to start scaling samples and putting them into scaled_signal_buffer
+                    self.next_source_position = (
+                        self.preamble_samples * self.estimated_scale
+                    )
                     self.state = RECEIVING
 
         if self.state == RECEIVING:
-            pass
+            assert self.next_source_position is not None
+            assert self.estimated_scale is not None
