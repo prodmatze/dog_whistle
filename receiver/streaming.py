@@ -79,3 +79,12 @@ class StreamingReceiver:
         if self.state == RECEIVING:
             assert self.next_source_position is not None
             assert self.estimated_scale is not None
+
+            scaled_samples = utils.scale_signal(
+                self.buffer, 1 / self.estimated_scale, self.next_source_position
+            )
+
+            self.scaled_signal_buffer = np.concatenate(
+                self.scaled_signal_buffer, scaled_samples
+            )
+            self.next_source_position += len(scaled_samples) * self.estimated_scale
